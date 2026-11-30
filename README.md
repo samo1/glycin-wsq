@@ -30,7 +30,7 @@ Tested on Fedora 44 with Loupe 50.0, glycin 2.1.5 and Rust 1.100.
 ### For your user (recommended, no root needed)
 
 ```sh
-git clone <repository-url> glycin-wsq
+git clone https://github.com/samo1/glycin-wsq.git glycin-wsq
 cd glycin-wsq
 scripts/install.sh --set-default
 ```
