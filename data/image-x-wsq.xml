@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="image/x-wsq">
+    <comment>WSQ fingerprint image</comment>
+    <acronym>WSQ</acronym>
+    <expanded-acronym>Wavelet Scalar Quantization</expanded-acronym>
+    <generic-icon name="image-x-generic"/>
+    <sub-class-of type="application/octet-stream"/>
+    <!-- SOI marker (FFA0) followed by any other WSQ marker (FFA2..FFA8) -->
+    <magic priority="50">
+      <match type="big32" offset="0" value="0xffa0ffa0" mask="0xfffffff0"/>
+    </magic>
+    <glob pattern="*.wsq"/>
+  </mime-type>
+</mime-info>

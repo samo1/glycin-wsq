@@ -1,0 +1,2 @@
+[loader:image/x-wsq]
+Exec=@EXEC@

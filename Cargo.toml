@@ -1,0 +1,12 @@
+[package]
+name = "glycin-wsq"
+version = "0.1.0"
+edition = "2024"
+description = "glycin loader for WSQ fingerprint images"
+license = "MIT"
+publish = false
+
+[dependencies]
+# Must match the system glycin (2.1.x uses glycin-utils 4.1.0); see README.
+glycin-utils = { version = "=4.1.0", features = ["loader-utils"] }
+wsq-codec = "=0.2.0"
