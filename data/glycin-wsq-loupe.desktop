@@ -1,0 +1,12 @@
+[Desktop Entry]
+# Lets GNOME open WSQ images with Loupe: Loupe's own desktop file does not list
+# image/x-wsq. Hidden from app menus; "Open With" in Files can still choose another app.
+Type=Application
+Name=Image Viewer
+Comment=Open WSQ fingerprint images in GNOME Image Viewer
+Icon=org.gnome.Loupe
+Exec=loupe %U
+TryExec=loupe
+NoDisplay=true
+Terminal=false
+MimeType=image/x-wsq;

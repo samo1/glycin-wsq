@@ -35,7 +35,7 @@ cd glycin-wsq
 scripts/install.sh --set-default
 ```
 
-`--set-default` makes Loupe the app that opens `.wsq` files when you double-click them. Leave it out if you want to keep your current default.
+Double-clicking a `.wsq` file opens it in Loupe, unless you have already picked another app for WSQ files. `--set-default` makes Loupe the default even then. Leave it out to keep your current choice.
 
 **Then close all Loupe windows** and open a `.wsq` file. Loupe only notices new image formats when it starts.
 
@@ -45,7 +45,7 @@ scripts/install.sh --set-default
 sudo scripts/install.sh --system
 ```
 
-This installs into `/usr/local`. The script builds the program as your normal user, so no files in the project folder end up owned by root. Each user who wants Loupe as the default app for `.wsq` files runs `scripts/register-mime.sh --set-default` once.
+This installs into `/usr/local`. The script builds the program as your normal user, so no files in the project folder end up owned by root. Double-click opens `.wsq` files in Loupe for every user who hasn't picked another app for them.
 
 ### What gets installed
 
@@ -54,7 +54,8 @@ This installs into `/usr/local`. The script builds the program as your normal us
 | Image loader program | `~/.local/libexec/glycin-loaders/2+/glycin-wsq` | `/usr/local/libexec/glycin-loaders/2+/glycin-wsq` |
 | Loader registration | `~/.local/share/glycin-loaders/2+/conf.d/glycin-wsq.conf` | `/usr/local/share/glycin-loaders/2+/conf.d/glycin-wsq.conf` |
 | File type `image/x-wsq` | `~/.local/share/mime/packages/glycin-wsq.xml` | `/usr/local/share/mime/packages/glycin-wsq.xml` |
-| Default app (optional) | line in `~/.config/mimeapps.list` | — |
+| Open WSQ files with Loupe (hidden entry, not shown in menus) | `~/.local/share/applications/glycin-wsq-loupe.desktop` | `/usr/local/share/applications/glycin-wsq-loupe.desktop` |
+| Default app (optional, `--set-default`) | line in `~/.config/mimeapps.list` | — |
 
 If your system already defines the `image/x-wsq` file type, the installer leaves it alone and only adds the loader.
 
@@ -69,7 +70,7 @@ Then restart Loupe.
 
 ## Usage
 
-- Double-click a `.wsq` file in Files (Nautilus). This needs Loupe as the default app; see `--set-default` above.
+- Double-click a `.wsq` file in Files (Nautilus).
 - From a terminal: `loupe finger.wsq`
 - The properties panel in Loupe shows the image size and the format "WSQ".
 
@@ -213,7 +214,8 @@ The magic is `big32` at offset 0, value `0xffa0ffa0`, mask `0xfffffff0`, priorit
 **`scripts/install.sh [--system | --prefix DIR] [--set-default] [--no-build] [--uninstall]`**
 
 - Builds with `cargo build --release --locked`. Under `sudo` it builds as `$SUDO_USER`; as plain root it needs an existing build and `--no-build`.
-- Installs the binary, renders the config with the absolute binary path, and runs `register-mime.sh` with the same scope.
+- Installs the binary, renders the config with the absolute binary path, installs `data/glycin-wsq-loupe.desktop`, and runs `register-mime.sh` with the same scope.
+- The desktop file exists because Loupe's own `org.gnome.Loupe.desktop` doesn't list `image/x-wsq`, so without it no app can open WSQ files. It is hidden (`NoDisplay=true`), runs `loupe`, and is ignored if Loupe isn't installed (`TryExec`). It only becomes the default because no other app handles the type; it never changes anyone's chosen default.
 - Warns if another `conf.d/*.conf` on the lookup path also registers `image/x-wsq`.
 - `--uninstall` removes the files and the empty `glycin-loaders/2+` and `conf.d` directories it created, but never `libexec/` or `share/`.
 - `--prefix DIR` installs under `DIR/libexec` and `DIR/share`. Use it for packaging and tests.

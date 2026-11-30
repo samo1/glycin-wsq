@@ -41,13 +41,16 @@ done
 if [[ $scope == user ]]; then
     bin_dir="$HOME/.local/libexec/$LOADER_DIR"
     conf_dir="${XDG_DATA_HOME:-$HOME/.local/share}/$LOADER_DIR/conf.d"
+    apps_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 else
     bin_dir="$prefix/libexec/$LOADER_DIR"
     conf_dir="$prefix/share/$LOADER_DIR/conf.d"
+    apps_dir="$prefix/share/applications"
     mime_args+=(--prefix "$prefix")
 fi
 binary="$bin_dir/$NAME"
 conf="$conf_dir/$NAME.conf"
+desktop="$apps_dir/$NAME-loupe.desktop"
 built="$ROOT/target/release/$NAME"
 
 check_writable() {
@@ -73,6 +76,14 @@ build_loader() {
     fi
 }
 
+# Refreshes the desktop file MIME cache, but only where one already exists:
+# GLib reads desktop files directly, and a new cache would have to be kept current.
+update_desktop_cache() {
+    if [[ -f $apps_dir/mimeinfo.cache ]] && command -v update-desktop-database >/dev/null; then
+        update-desktop-database "$apps_dir" || true
+    fi
+}
+
 # Other glycin configs that also register a loader for the type; the first one found wins.
 other_loaders() {
     local dirs dir file
@@ -87,7 +98,7 @@ other_loaders() {
 }
 
 do_install() {
-    check_writable "$bin_dir" "$conf_dir"
+    check_writable "$bin_dir" "$conf_dir" "$apps_dir"
     $build && build_loader
     if [[ ! -x $built ]]; then
         echo "Error: $built not found; run without --no-build" >&2
@@ -102,6 +113,11 @@ do_install() {
     echo "Installed $binary"
     echo "Installed $conf"
 
+    # Lets file managers open WSQ files with Loupe (its own desktop file lacks image/x-wsq).
+    install -Dm644 "$ROOT/data/$NAME-loupe.desktop" "$desktop"
+    update_desktop_cache
+    echo "Installed $desktop"
+
     local others
     others="$(other_loaders)"
     if [[ -n $others ]]; then
@@ -114,9 +130,9 @@ do_install() {
 }
 
 do_uninstall() {
-    check_writable "$bin_dir" "$conf_dir"
+    check_writable "$bin_dir" "$conf_dir" "$apps_dir"
     local file
-    for file in "$binary" "$conf"; do
+    for file in "$binary" "$conf" "$desktop"; do
         if [[ -e $file ]]; then
             rm "$file"
             echo "Removed $file"
@@ -126,6 +142,7 @@ do_uninstall() {
     for dir in "$bin_dir" "$(dirname "$bin_dir")" "$conf_dir" "$(dirname "$conf_dir")" "$(dirname "$(dirname "$conf_dir")")"; do
         [[ -d $dir ]] && rmdir --ignore-fail-on-non-empty "$dir"
     done
+    update_desktop_cache
     "$ROOT/scripts/register-mime.sh" "${mime_args[@]}" --uninstall
 }
 
