@@ -1,5 +1,7 @@
 # glycin-wsq
 
+[![COPR build status](https://copr.fedorainfracloud.org/coprs/samo64/glycin-wsq/package/glycin-wsq/status_image/last_build.png)](https://copr.fedorainfracloud.org/coprs/samo64/glycin-wsq/package/glycin-wsq/)
+
 Open **WSQ fingerprint images** (`.wsq`) in **GNOME Image Viewer** (Loupe).
 
 WSQ (Wavelet Scalar Quantization) is the FBI/NIST compression format for 500 ppi fingerprint images, used in ANSI/NIST-ITL transactions and biometric enrollment systems. GNOME's image viewer can't open these files out of the box; it shows *"Unknown image format"*. This add-on teaches it the format.
