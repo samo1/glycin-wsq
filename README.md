@@ -281,4 +281,4 @@ scripts/check-glycin.py /tmp/wsq-test --real /path/to/samples --refs /tmp/wsq-re
 
 ## License
 
-MIT, see `Cargo.toml`. Dependencies: `glycin-utils` is MPL-2.0 OR LGPL-2.1-or-later, `wsq-codec` is MIT.
+MIT, see [`LICENSE`](LICENSE). Dependencies: `glycin-utils` is MPL-2.0 OR LGPL-2.1-or-later, `wsq-codec` is MIT.
