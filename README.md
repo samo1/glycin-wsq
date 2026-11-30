@@ -205,7 +205,11 @@ Releasing a new version:
 1. Set the version in `Cargo.toml` and `Version:` in the spec (they must match), reset `Release:` to 1, and add a `%changelog` entry.
 2. Commit, then tag and push: `git tag -a vX.Y.Z -m "glycin-wsq X.Y.Z" && git push origin main vX.Y.Z`.
 3. `scripts/make-vendor-tarball.sh`, then `gh release create vX.Y.Z target/rpm-sources/glycin-wsq-X.Y.Z-vendor.tar.xz`.
-4. Build in COPR: download the sources with `spectool -g -C DIR glycin-wsq.spec`, build an SRPM from them (`rpmbuild -bs` with `_sourcedir`/`_srcrpmdir` set to `DIR`), and run `copr-cli build samo64/glycin-wsq DIR/glycin-wsq-*.src.rpm`.
+4. [Packit](https://packit.dev) builds the release in COPR automatically when the GitHub release is published (`.packit.yaml`). Watch it in the release commit's checks or at the COPR project page.
+
+Pull requests get a test build in a temporary COPR project. Packit vendors the crates from the checked-out commit (`post-upstream-clone`), so the release tarball isn't needed for that. Test locally with `packit srpm`.
+
+Manual fallback if Packit is unavailable: `spectool -g -C DIR glycin-wsq.spec`, then `rpmbuild -bs` with `_sourcedir`/`_srcrpmdir` set to `DIR`, then `copr-cli build samo64/glycin-wsq DIR/glycin-wsq-*.src.rpm`.
 
 ### Dependencies and versions
 
