@@ -1,0 +1,47 @@
+# Creates a release: Actions → Release → Run workflow, enter the new version.
+# Bumps the version, commits "Release X.Y.Z" to main, tags vX.Y.Z and publishes the GitHub
+# release with the vendored crates tarball. Packit then builds it in COPR (.packit.yaml).
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New version, e.g. 0.2.0 (without the v)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    # Same Fedora release as the COPR builds, for rpmdev-bumpspec, cargo and libseccomp.
+    container: fedora:44
+    steps:
+      - name: Install tools
+        run: dnf install -y --setopt=install_weak_deps=False git gh cargo rpmdevtools libseccomp-devel python3 tar xz
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Release
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          # Name in the spec's %changelog entry.
+          RELEASE_PACKAGER: "Samuel Valis <samuel.valis@meluzina.sk>"
+        run: scripts/release.sh "$VERSION" --push

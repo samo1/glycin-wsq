@@ -173,6 +173,7 @@ glycin-wsq/
 │   ├── uninstall.sh             # wrapper for install.sh --uninstall
 │   ├── register-mime.sh         # registers image/x-wsq unless already defined
 │   ├── make-vendor-tarball.sh   # vendored crates tarball for offline RPM builds
+│   ├── release.sh               # version bump, tag and GitHub release (used by the workflow)
 │   ├── check-glycin.py          # integration test through the system glycin
 │   ├── jnbis-reference.sh       # reference decodes with JNBIS, for tests
 │   └── jnbis/Ref.java
@@ -202,12 +203,16 @@ rpmbuild -bs glycin-wsq.spec --define "_sourcedir $PWD/target/rpm-sources" --def
 mock -r fedora-44-x86_64 --resultdir target/mock-result target/rpm-sources/glycin-wsq-*.src.rpm
 ```
 
-Releasing a new version:
+Releasing a new version: on GitHub, open **Actions → Release → Run workflow** and enter the new version (e.g. `0.2.0`, without the `v`). The workflow (`.github/workflows/release.yml`) runs `scripts/release.sh VERSION --push` in a Fedora 44 container, which:
 
-1. Set the version in `Cargo.toml` and `Version:` in the spec (they must match), reset `Release:` to 1, and add a `%changelog` entry.
-2. Commit, then tag and push: `git tag -a vX.Y.Z -m "glycin-wsq X.Y.Z" && git push origin main vX.Y.Z`.
-3. `scripts/make-vendor-tarball.sh`, then `gh release create vX.Y.Z target/rpm-sources/glycin-wsq-X.Y.Z-vendor.tar.xz`.
-4. [Packit](https://packit.dev) builds the release in COPR automatically when the GitHub release is published (`.packit.yaml`). Watch it in the release commit's checks or at the COPR project page.
+1. Checks that the version is valid and higher than the current one, and that the tag doesn't exist yet.
+2. Sets the version in `Cargo.toml`, `Cargo.lock` and the spec, resets `Release:` to 1, and adds a `%changelog` entry listing the commit subjects since the last tag. Write commit subjects with that in mind.
+3. Runs the tests, commits "Release X.Y.Z" to `main`, and tags `vX.Y.Z`.
+4. Pushes, and publishes the GitHub release with the vendored crates tarball.
+
+[Packit](https://packit.dev) then builds the release in COPR (`.packit.yaml`). Watch it in the release commit's checks or at the COPR project page. Afterwards, `git pull` your local `main` to get the release commit.
+
+To release from your own machine instead, run `scripts/release.sh X.Y.Z` (creates the commit, tag and tarball locally and prints the publish commands) or `scripts/release.sh X.Y.Z --push` (needs `gh`).
 
 Pull requests get a test build in a temporary COPR project. Packit vendors the crates from the checked-out commit (`post-upstream-clone`), so the release tarball isn't needed for that. Test locally with `packit srpm`.
 
