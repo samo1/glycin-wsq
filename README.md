@@ -17,7 +17,7 @@ WSQ (Wavelet Scalar Quantization) is the FBI/NIST compression format for 500 ppi
 
 - **GNOME Image Viewer (Loupe) installed from your distribution**, not from Flathub. The Flatpak version uses its own bundled loaders and won't see this add-on.
 - **glycin 2.1.x**. Fedora 44 ships `glycin-loaders` 2.1.5. Check with `rpm -q glycin-loaders`.
-- **Rust and libseccomp headers** to build it:
+- To build from source: **Rust and libseccomp headers**. The Fedora package below doesn't need them.
 
   ```sh
   sudo dnf install cargo libseccomp-devel
@@ -27,7 +27,18 @@ Tested on Fedora 44 with Loupe 50.0, glycin 2.1.5 and Rust 1.100.
 
 ## Installation
 
-### For your user (recommended, no root needed)
+### Fedora 44: install the package (recommended)
+
+```sh
+sudo dnf copr enable samo64/glycin-wsq
+sudo dnf install glycin-wsq
+```
+
+**Then close all Loupe windows** and open a `.wsq` file. Updates come with `sudo dnf upgrade`, and `sudo dnf remove glycin-wsq` uninstalls it.
+
+The package is built in [Fedora COPR](https://copr.fedorainfracloud.org/coprs/samo64/glycin-wsq/) for x86_64 and aarch64. It installs into `/usr` (the same places as Fedora's own glycin loaders) and requires glycin 2.1.x, so `dnf` won't install it on a system with an incompatible glycin.
+
+### From source, for your user (no root needed)
 
 ```sh
 git clone https://github.com/samo1/glycin-wsq.git glycin-wsq
@@ -39,7 +50,7 @@ Double-clicking a `.wsq` file opens it in Loupe, unless you have already picked 
 
 **Then close all Loupe windows** and open a `.wsq` file. Loupe only notices new image formats when it starts.
 
-### For all users of the computer
+### From source, for all users of the computer
 
 ```sh
 sudo scripts/install.sh --system
@@ -148,15 +159,18 @@ Details that shaped the design (from the glycin 2.1.5 sources):
 ```
 glycin-wsq/
 ├── Cargo.toml
+├── glycin-wsq.spec              # Fedora RPM spec (built in COPR)
 ├── src/
 │   └── main.rs                  # the loader (LoaderImplementation) + unit tests
 ├── data/
 │   ├── image-x-wsq.xml          # shared-mime-info definition of image/x-wsq
-│   └── glycin-wsq.conf.in       # glycin loader registration (template, Exec=@EXEC@)
+│   ├── glycin-wsq.conf.in       # glycin loader registration (template, Exec=@EXEC@)
+│   └── glycin-wsq-loupe.desktop # hidden entry so file managers open WSQ with Loupe
 ├── scripts/
 │   ├── install.sh               # build + install loader, config and MIME type
 │   ├── uninstall.sh             # wrapper for install.sh --uninstall
 │   ├── register-mime.sh         # registers image/x-wsq unless already defined
+│   ├── make-vendor-tarball.sh   # vendored crates tarball for offline RPM builds
 │   ├── check-glycin.py          # integration test through the system glycin
 │   ├── jnbis-reference.sh       # reference decodes with JNBIS, for tests
 │   └── jnbis/Ref.java
@@ -173,6 +187,25 @@ sudo dnf install cargo libseccomp-devel clippy
 cargo build --release
 cargo clippy --release --all-targets
 ```
+
+### RPM package
+
+`glycin-wsq.spec` builds offline: Source0 is GitHub's tag archive, Source1 is `glycin-wsq-<version>-vendor.tar.xz` with all crates from `Cargo.lock`, attached to the GitHub release. The `License:` field must cover the vendored crates; compare it with the `LICENSE.dependencies` file the build generates whenever dependencies change.
+
+Local test build in a clean Fedora 44 chroot (needs `mock` and membership in the `mock` group):
+
+```sh
+scripts/make-vendor-tarball.sh --srpm-sources      # sources from the working tree
+rpmbuild -bs glycin-wsq.spec --define "_sourcedir $PWD/target/rpm-sources" --define "_srcrpmdir $PWD/target/rpm-sources"
+mock -r fedora-44-x86_64 --resultdir target/mock-result target/rpm-sources/glycin-wsq-*.src.rpm
+```
+
+Releasing a new version:
+
+1. Set the version in `Cargo.toml` and `Version:` in the spec (they must match), reset `Release:` to 1, and add a `%changelog` entry.
+2. Commit, then tag and push: `git tag -a vX.Y.Z -m "glycin-wsq X.Y.Z" && git push origin main vX.Y.Z`.
+3. `scripts/make-vendor-tarball.sh`, then `gh release create vX.Y.Z target/rpm-sources/glycin-wsq-X.Y.Z-vendor.tar.xz`.
+4. Build in COPR: download the sources with `spectool -g -C DIR glycin-wsq.spec`, build an SRPM from them (`rpmbuild -bs` with `_sourcedir`/`_srcrpmdir` set to `DIR`), and run `copr-cli build samo64/glycin-wsq DIR/glycin-wsq-*.src.rpm`.
 
 ### Dependencies and versions
 
