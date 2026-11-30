@@ -1,0 +1,41 @@
+# Packit builds glycin-wsq in Fedora COPR: https://packit.dev/docs/configuration
+specfile_path: glycin-wsq.spec
+upstream_package_name: glycin-wsq
+downstream_package_name: glycin-wsq
+upstream_tag_template: "v{version}"
+
+# Needed by scripts/make-vendor-tarball.sh while building the source RPM.
+srpm_build_deps:
+  - cargo
+  - git
+  - python3
+  - tar
+  - xz
+
+actions:
+  # The spec's Source1 is the vendor tarball attached to the GitHub release. Packit builds
+  # pull requests too, where Cargo.lock may differ from the release, so vendor the crates
+  # from the checked-out commit instead and point Source1 at that file. It goes next to
+  # the spec, where Packit's rpmbuild looks for sources.
+  post-upstream-clone:
+    - scripts/make-vendor-tarball.sh --vendor-file glycin-wsq-vendor.tar.xz
+  post-modifications:
+    - sed -i -E "s|^(Source1:\s*).*|\1glycin-wsq-vendor.tar.xz|" glycin-wsq.spec
+
+jobs:
+  # Publishing a GitHub release builds it into the public COPR repository.
+  - job: copr_build
+    trigger: release
+    owner: samo64
+    project: glycin-wsq
+    # Keep Release from the spec (e.g. 0.2.0-1) instead of a snapshot suffix.
+    update_release: false
+    targets:
+      - fedora-44-x86_64
+      - fedora-44-aarch64
+
+  # Pull requests get a test build in a temporary COPR project owned by Packit.
+  - job: copr_build
+    trigger: pull_request
+    targets:
+      - fedora-44-x86_64
